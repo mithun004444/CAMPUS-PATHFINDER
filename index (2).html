@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRM Easwari PathFinder - Campus Navigation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+            background: white;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .result-card.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .distance-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .distance-display h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .distance-display p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .path-display {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .path-display h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .path-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .path-step {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .step-icon {
+            width: 35px;
+            height: 35px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-name {
+            color: #333;
+            font-weight: 500;
+            font-size: 1em;
+        }
+
+        .arrow {
+            color: #667eea;
+            font-size: 1.2em;
+            margin-left: 25px;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #c33;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #map {
+            height: 450px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .info-icon {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 18px;
+            font-size: 12px;
+            margin-left: 5px;
+            cursor: help;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .subtitle {
+                font-size: 1em;
+            }
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 SRM Easwari PathFinder</h1>
+            <p class="subtitle">Find the shortest route between campus buildings</p>
+        </header>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>🗺️ Route Planner</h2>
+                
+                <div class="form-group">
+                    <label for="source">Starting Point <span class="info-icon" title="Select your current location">?</span></label>
+                    <select id="source">
+                        <option value="">-- Select Starting Building --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="destination">Destination <span class="info-icon" title="Select where you want to go">?</span></label>
+                    <select id="destination">
+                        <option value="">-- Select Destination Building --</option>
+                    </select>
+                </div>
+
+                <button class="btn" id="findPathBtn" onclick="findPath()">
+                    🔍 Find Shortest Path
+                </button>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Calculating shortest path...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📍 Campus Map</h2>
+                <div id="map"></div>
+            </div>
+        </div>
+
+        <div class="result-card" id="resultCard">
+            <h2>📊 Route Information</h2>
+            
+            <div class="error" id="error"></div>
+
+            <div id="resultContent">
+                <div class="distance-display">
+                    <h3 id="distanceValue">--</h3>
+                    <p>Total Distance</p>
+                </div>
+
+                <div class="path-display">
+                    <h4>📍 Route Details</h4>
+                    <div class="path-steps" id="pathSteps"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2025 SRM Easwari Engineering College | Powered by Dijkstra's Algorithm</p>
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        // Campus buildings data
+        const buildings = [
+            { id: "MAIN_GATE", name: "Main Gate", description: "Main entrance to the campus", latitude: 13.031833, longitude: 80.179667 },
+            { id: "ADMIN", name: "Administration Block", description: "Administrative offices", latitude: 13.033028, longitude:80.179131 },
+            { id: "MAIN_BLOCK", name: "MAIN BLOCK", description: "Main Block", latitude: 13.033035, longitude: 80.178475 },
+            { id: "ACADEMIC_BLOCK", name: "ACADEMIC BLOCK", description: "Research lab and boys hostel", latitude: 13.032682, longitude: 80.177593 },
+            { id: "MECH_BLOCK", name: "Mechanical Block", description: "Mechanical Block", latitude: 13.032200, longitude: 80.178958 },
+            { id: "CIVIL_BLOCK", name: "CIVIL/PG BLOCK", description: "CIVIL/PG BLOCK", latitude: 13.032373, longitude: 80.178619 },
+            { id: "CAFETERIA", name: "College Cafeteria", description: "SRM Good Foods", latitude: 13.032878, longitude: 80.180239 },
+            { id: "AUDITORIUM", name: "Open Air Auditorium", description: "Event OAT", latitude: 13.032458, longitude: 80.178685 },
+            { id: "BLOCK_III", name: "Block III", description: "Chemistry and physics laboratory", latitude: 13.032894, longitude: 80.179724 },
+            { id: "BUS_PARKING", name: "Bus Parking", description: "Bus parking and students parking", latitude: 13.033533, longitude: 80.179714 },
+            { id: "HOSTEL_GIRLS", name: "Girls Hostel", description: "Residential facility for female students", latitude: 13.032357, longitude: 80.178187 }
+        ];
+
+        // Campus graph (adjacency list with distances in meters)
+        const graph = {
+            "MAIN_GATE": {"BLOCK_III": 90 },
+            "BLOCK_III": { "ADMIN":30, "BUS_PARKING": 50,"CAFETERIA":50,"MAIN_GATE":90 },
+            "ADMIN": { "BLOCK_III":30, "MAIN_BLOCK": 40,"AUDITORIUM":55 },
+            "MAIN_BLOCK": { "ADMIN": 40, "HOSTEL_GIRLS":25 },
+            "ACADEMIC_BLOCK": {"HOSTEL_GIRLS": 20 },
+            "MECH_BLOCK": { "CIVIL_BLOCK": 30},
+            "CIVIL_BLOCK": { "AUDITORIUM": 10, "MECH_BLOCK": 30},
+            "CAFETERIA": { "BLOCK_III": 50},
+            "AUDITORIUM": { "CIVIL_BLOCK": 15, "HOSTEL_GIRLS": 30,"ADMIN": 55 },
+            "BUS_PARKING": { "BLOCK_III": 50},
+            "HOSTEL_GIRLS": { "ACADEMIC_BLOCK": 20, "MAIN_BLOCK": 25,"AUDITORIUM": 15}
+        };
+
+        let map;
+        let markers = {};
+        let pathLine = null;
+
+        // Initialize on page load
+        window.onload = function() {
+            initMap();
+            populateDropdowns();
+            addMarkersToMap();
+        };
+
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([13.0327792,80.179100], 17);
+            
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+    maxZoom: 18
+}).addTo(map);
+        }
+
+        // Populate dropdowns
+        function populateDropdowns() {
+            const sourceSelect = document.getElementById('source');
+            const destSelect = document.getElementById('destination');
+            
+            buildings.forEach(building => {
+                const option1 = document.createElement('option');
+                option1.value = building.id;
+                option1.textContent = building.name;
+                sourceSelect.appendChild(option1);
+
+                const option2 = document.createElement('option');
+                option2.value = building.id;
+                option2.textContent = building.name;
+                destSelect.appendChild(option2);
+            });
+        }
+
+        // Add markers to map
+        function addMarkersToMap() {
+            buildings.forEach(building => {
+                const marker = L.marker([building.latitude, building.longitude])
+                    .bindPopup(`<b>${building.name}</b><br>${building.description}`)
+                    .addTo(map);
+                markers[building.id] = marker;
+            });
+        }
+
+        // Dijkstra's Algorithm
+        function dijkstra(sourceId, destinationId) {
+            const distances = {};
+            const previous = {};
+            const visited = new Set();
+            const pq = [];
+
+            // Initialize distances
+            Object.keys(graph).forEach(node => {
+                distances[node] = Infinity;
+            });
+            distances[sourceId] = 0;
+            pq.push({ node: sourceId, distance: 0 });
+
+            while (pq.length > 0) {
+                // Sort by distance and get minimum
+                pq.sort((a, b) => a.distance - b.distance);
+                const { node: currentNode } = pq.shift();
+
+                if (visited.has(currentNode)) continue;
+                visited.add(currentNode);
+
+                if (currentNode === destinationId) break;
+
+                const neighbors = graph[currentNode] || {};
+                for (const [nextNode, edgeWeight] of Object.entries(neighbors)) {
+                    const newDist = distances[currentNode] + edgeWeight;
+                    if (newDist < distances[nextNode]) {
+                        distances[nextNode] = newDist;
+                        previous[nextNode] = currentNode;
+                        pq.push({ node: nextNode, distance: newDist });
+                    }
+                }
+            }
+
+            // Reconstruct path
+            const path = [];
+            let current = destinationId;
+            
+            if (!previous[current] && current !== sourceId) {
+                return null; // No path found
+            }
+
+            while (current) {
+                const building = buildings.find(b => b.id === current);
+                path.unshift(building.name);
+                current = previous[current];
+            }
+
+            return {
+                distance: distances[destinationId],
+                path: path,
+                pathIds: reconstructPathIds(sourceId, destinationId, previous)
+            };
+        }
+
+        function reconstructPathIds(sourceId, destinationId, previous) {
+            const path = [];
+            let current = destinationId;
+            
+            while (current) {
+                path.unshift(current);
+                current = previous[current];
+            }
+            
+            return path;
+        }
+
+        // Find shortest path
+        function findPath() {
+            const sourceId = document.getElementById('source').value;
+            const destinationId = document.getElementById('destination').value;
+            
+            hideError();
+            hideResult();
+            
+            if (!sourceId || !destinationId) {
+                showError('Please select both starting point and destination.');
+                return;
+            }
+
+            if (sourceId === destinationId) {
+                showError('Starting point and destination cannot be the same.');
+                return;
+            }
+
+            showLoading();
+            
+            // Simulate processing time
+            setTimeout(() => {
+                const result = dijkstra(sourceId, destinationId);
+                
+                hideLoading();
+                
+                if (!result || result.distance === Infinity) {
+                    showError('No path found between the selected locations.');
+                    return;
+                }
+                
+                displayResult(result);
+                drawPathOnMap(result.pathIds);
+            }, 500);
+        }
+
+        // Display result
+        function displayResult(result) {
+            document.getElementById('distanceValue').textContent = `${result.distance} meters`;
+            
+            const pathStepsDiv = document.getElementById('pathSteps');
+            pathStepsDiv.innerHTML = '';
+            
+            result.path.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'path-step';
+                
+                stepDiv.innerHTML = `
+                    <div class="step-icon">${index + 1}</div>
+                    <div class="step-name">${step}</div>
+                `;
+                
+                pathStepsDiv.appendChild(stepDiv);
+                
+                if (index < result.path.length - 1) {
+                    const arrowDiv = document.createElement('div');
+                    arrowDiv.className = 'arrow';
+                    arrowDiv.innerHTML = '↓';
+                    pathStepsDiv.appendChild(arrowDiv);
+                }
+            });
+            
+            document.getElementById('resultCard').classList.add('show');
+        }
+
+        // Draw path on map
+        function drawPathOnMap(pathIds) {
+            // Remove previous path line
+            if (pathLine) {
+                map.removeLayer(pathLine);
+            }
+            
+            // Get coordinates for the path
+            const coordinates = pathIds.map(id => {
+                const building = buildings.find(b => b.id === id);
+                return [building.latitude, building.longitude];
+            });
+            
+            // Draw polyline
+            pathLine = L.polyline(coordinates, {
+                color: '#667eea',
+                weight: 4,
+                opacity: 0.8
+            }).addTo(map);
+            
+            // Fit map to show entire path
+            map.fitBounds(pathLine.getBounds(), { padding: [50, 50] });
+            
+            // Highlight markers
+            pathIds.forEach((id, index) => {
+                if (markers[id]) {
+                    markers[id].openPopup();
+                    if (index === 0) {
+                        markers[id].setIcon(L.icon({
+                            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+                            iconSize: [25, 41],
+                            iconAnchor: [12, 41],
+                            popupAnchor: [1, -34],
+                            shadowSize: [41, 41]
+                        }));
+                    } else if (index === pathIds.length - 1) {
+                        markers[id].setIcon(L.icon({
+                            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+                            iconSize: [25, 41],
+                            iconAnchor: [12, 41],
+                            popupAnchor: [1, -34],
+                            shadowSize: [41, 41]
+                        }));
+                    }
+                }
+            });
+        }
+
+        // Utility functions
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.remove('show');
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('findPathBtn').disabled = true;
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('findPathBtn').disabled = false;
+        }
+
+        function hideResult() {
+            document.getElementById('resultCard').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
